@@ -90,6 +90,10 @@ cursor-agent/<descriptive-name>-<suffix>
 - Fetch the distro, minirootfs, and package mirror before dev or deploy: `bun run unkernel:fetch`. Those files are gitignored under `public/distros/` and `public/alpine-mirror/`.
 - `kubectl` and `compose` in the guest are the lesson helpers in `src/lessons/containerization/programs/`. `docker` is Podman (`podman-docker`).
 
+## Manual UI testing (computer use)
+
+When launching the **`computerUse`** subagent for browser or desktop testing, **do not** set `model` to any **Claude Sonnet** slug (e.g. `claude-sonnet-5-thinking-*`). Omit `model` to inherit the parent agent’s model, or pick a non-Sonnet model from the allowed subagent list.
+
 ## Gotchas
 
 - GitHub Pages `BASE_PATH` is `/developer-basics/` — use `asset()` / `import.meta.env.BASE_URL` for public asset URLs.
