@@ -7,6 +7,7 @@ import {
   LAB_MACHINE,
   labDiskName,
   memoryFallbacks,
+  sanitizeLabBoot,
   type LabBootConfig,
   type LabMachineView,
 } from './labMachine.ts'
@@ -91,6 +92,7 @@ export async function runUnkernelTerminal(
   onMachine?: (machine: LabMachineView) => void,
   config: LabBootConfig = defaultLabBoot(),
 ): Promise<() => void> {
+  config = sanitizeLabBoot(config)
   const report = (msg: string) => {
     emit(msg)
     onProgress?.(msg)

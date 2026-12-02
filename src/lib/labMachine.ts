@@ -7,7 +7,7 @@ export const LAB_MACHINE = {
 
 export const VCPU_OPTIONS = [1, 2, 4] as const
 export const RAM_OPTIONS = [256, 384, 512, 768, 1024, 2048] as const
-export const DISK_OPTIONS = [2, 4, 8] as const
+export const DISK_OPTIONS = [8, 16] as const
 
 export const LAB_LIB_OPTIONS = [
   { id: 'vim', label: 'vim' },
@@ -49,7 +49,7 @@ export function defaultLabBoot(): LabBootConfig {
   return {
     vcpus: 1,
     memoryMiB: 768,
-    diskGiB: 4,
+    diskGiB: 8,
     libs: emptyLabLibs(),
   }
 }
@@ -92,7 +92,7 @@ export function saveLabBoot(config: LabBootConfig): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(clean))
 }
 
-/** Disks never shrink, and the earlier 4 GB volume filled up. Size picks a new volume. */
+/** Disks never shrink. A guest does not finish booting below 8 GB, so each size is its own volume. */
 export function labDiskName(diskGiB: number): string {
   return `developer-basics-lab-${diskGiB}g-v3`
 }

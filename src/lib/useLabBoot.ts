@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   labBootKey,
   loadLabBoot,
@@ -10,6 +10,14 @@ import {
 export function useLabBoot() {
   const [applied, setApplied] = useState<LabBootConfig>(loadLabBoot)
   const [draft, setDraft] = useState<LabBootConfig>(applied)
+
+  useEffect(() => {
+    const clean = sanitizeLabBoot(applied)
+    if (labBootKey(clean) === labBootKey(applied)) return
+    saveLabBoot(clean)
+    setDraft(clean)
+    setApplied(clean)
+  }, [applied])
 
   const boot = () => {
     const next = sanitizeLabBoot(draft)

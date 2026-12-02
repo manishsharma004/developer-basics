@@ -106,8 +106,8 @@ export function LabMachineSpec({
       </div>
       <p className="lab-boot__note">
         The shell installs git, zsh, tree, and fastfetch. vim, Python, Podman, Node, Bun, and the
-        databases stay off until checked. A different disk size starts an empty volume. Files in
-        /data stay on this disk.
+        databases stay off until checked. The disk starts at 8 GB; a different size starts an empty
+        volume. Files in /data stay on this disk.
         {cpuCap === 1 ? ' This page can start one vCPU. Localhost and HTTPS can start more.' : ''}
       </p>
       <dl className="lab-machine" aria-label="Linux machine now running">
