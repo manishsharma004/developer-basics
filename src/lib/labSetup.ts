@@ -61,20 +61,53 @@ export function buildLabSetupScript(libs: LabLibs): string {
     rm -rf /tmp/bun-extract
   fi`
     : ''
-  const installPostgres = libs.postgres
+  const startPostgres = libs.postgres
     ? `
-  install -d -o postgres -g postgres /var/lib/postgresql/data /var/lib/postgresql
-  if [ ! -f /var/lib/postgresql/data/PG_VERSION ]; then
-    su postgres -s /bin/sh -c '/usr/libexec/postgresql18/initdb -D /var/lib/postgresql/data'
-  fi
-  su postgres -s /bin/sh -c '/usr/libexec/postgresql18/pg_ctl -D /var/lib/postgresql/data -l /var/lib/postgresql/postgres.log start' || true`
+  for b in postgres initdb pg_ctl pg_isready createdb dropdb; do
+    if [ -x /usr/libexec/postgresql18/$b ]; then
+      ln -sfn /usr/libexec/postgresql18/$b /usr/local/bin/$b
+    fi
+  done
+  cat > /usr/local/bin/pg-start << 'PG'
+#!/bin/sh
+set -e
+PG=/usr/libexec/postgresql18
+D=/var/lib/postgresql/data
+install -d -o postgres -g postgres "$D" /var/lib/postgresql /run/postgresql
+if [ ! -f "$D/PG_VERSION" ]; then
+  su postgres -s /bin/sh -c "$PG/initdb -D $D --username=postgres --auth=trust"
+fi
+if su postgres -s /bin/sh -c "$PG/pg_isready -q"; then
+  echo "PostgreSQL is already running. Connect with: psql -U postgres"
+  exit 0
+fi
+su postgres -s /bin/sh -c "$PG/pg_ctl -D $D -l /var/lib/postgresql/postgres.log start"
+echo "PostgreSQL is running on 127.0.0.1:5432. Connect with: psql -U postgres"
+PG
+  cat > /usr/local/bin/pg-stop << 'PG'
+#!/bin/sh
+su postgres -s /bin/sh -c "/usr/libexec/postgresql18/pg_ctl -D /var/lib/postgresql/data stop"
+PG
+  chmod 755 /usr/local/bin/pg-start /usr/local/bin/pg-stop
+  /usr/local/bin/pg-start
+`
     : ''
-  const installValkey = libs.valkey
+  const startValkey = libs.valkey
     ? `
-  mkdir -p /var/lib/valkey
-  if ! pidof valkey-server >/dev/null 2>&1; then
-    valkey-server --daemonize yes --dir /var/lib/valkey --bind 127.0.0.1 || true
-  fi`
+  cat > /usr/local/bin/valkey-start << 'VK'
+#!/bin/sh
+set -e
+if pidof valkey-server >/dev/null 2>&1; then
+  echo "Valkey is already running on 127.0.0.1:6379. Connect with: valkey-cli"
+  exit 0
+fi
+mkdir -p /var/lib/valkey
+valkey-server --daemonize yes --dir /var/lib/valkey --bind 127.0.0.1
+echo "Valkey is running on 127.0.0.1:6379. Connect with: valkey-cli"
+VK
+  chmod 755 /usr/local/bin/valkey-start
+  /usr/local/bin/valkey-start
+`
     : ''
   const installPodman = libs.podman
     ? `
@@ -127,10 +160,10 @@ ZSHRC
 fi
 if [ "$(cat /var/lab/libs-v3 2>/dev/null || true)" != ${JSON.stringify(stamp)} ]; then
   rm -rf /var/cache/apk /tmp/*
-  mkdir -p /var/cache/apk /tmp${installLibs}${installBun}${installPostgres}${installValkey}${installPodman}
+  mkdir -p /var/cache/apk /tmp${installLibs}${installBun}${installPodman}
   rm -rf /var/cache/apk /tmp/*
   printf '%s\\n' ${JSON.stringify(stamp)} > /var/lab/libs-v3
-fi
+fi${startPostgres}${startValkey}
 if [ -f /root/.zshrc ] && ! grep -q 'lab-history' /root/.zshrc; then
   cat > /root/.zshrc << 'ZSHRC'
 # lab-history

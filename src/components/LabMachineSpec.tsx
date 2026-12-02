@@ -108,6 +108,8 @@ export function LabMachineSpec({
         The shell installs git, zsh, tree, and fastfetch. vim, Python, Podman, Node, Bun, and the
         databases stay off until checked. The disk starts at 8 GB; a different size starts an empty
         volume. Files in /data stay on this disk.
+        {draft.libs.postgres ? ' PostgreSQL: pg-start, then psql -U postgres.' : ''}
+        {draft.libs.valkey ? ' Valkey: valkey-start, then valkey-cli.' : ''}
         {cpuCap === 1 ? ' This page can start one vCPU. Localhost and HTTPS can start more.' : ''}
       </p>
       <dl className="lab-machine" aria-label="Linux machine now running">
