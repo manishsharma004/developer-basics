@@ -11,6 +11,7 @@ import {
   type LabBootConfig,
   type LabMachineView,
 } from './labMachine.ts'
+import { ALPINE_IMAGE_ID, ALPINE_IMAGE_SHA } from './alpineImage.ts'
 import { buildLabSetupScript } from './labSetup.ts'
 
 export type UnkernelLoadPhase = 'idle' | 'loading' | 'ready' | 'error' | 'unsupported'
@@ -35,6 +36,25 @@ export function resetUnkernelLoad(): void {
 function asset(path: string): string {
   const prefix = base.endsWith('/') ? base : `${base}/`
   return `${prefix}${path.replace(/^\//, '')}`
+}
+
+/** The distro URL includes the image digest so a cached older erofs is not reused. */
+export function alpineDistroUrl(): string {
+  return `${asset('distros/alpine.erofs')}?v=${ALPINE_IMAGE_SHA}`
+}
+
+export async function assertCurrentAlpineImage(url = alpineDistroUrl()): Promise<void> {
+  const response = await fetch(url, {
+    cache: 'no-store',
+    headers: { Range: 'bytes=0-127' },
+  })
+  if (!response.ok && response.status !== 206) {
+    throw new Error('The Alpine image is missing. Run the lab fetch and reload.')
+  }
+  const header = new TextDecoder('iso-8859-1').decode(await response.arrayBuffer())
+  if (!header.includes(ALPINE_IMAGE_ID)) {
+    throw new Error('The Alpine image on this page is stale. Reload so the current image is fetched.')
+  }
 }
 
 /** Extra CPUs need shared memory, which this page only has on localhost or HTTPS. */
@@ -119,9 +139,10 @@ export async function runUnkernelTerminal(
   fit.fit()
 
   report('Booting Linux…')
+  await assertCurrentAlpineImage()
   const cpus = bootCpuCount(config.vcpus)
   const vm: KernelHandle = await createKernel({
-    distro: asset('distros/alpine.erofs'),
+    distro: alpineDistroUrl(),
     worker: true,
     cpus,
     // A LAN address over http is not a trustworthy origin, so the browser

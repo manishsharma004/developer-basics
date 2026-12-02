@@ -121,6 +121,11 @@ VK
 
   return `
 set -eu
+if ! touch /etc/.lab-rw 2>/dev/null; then
+  echo "The Alpine root is read-only. This page is still using an old distro image. Reload so the current image is fetched." >&2
+  exit 1
+fi
+rm -f /etc/.lab-rw
 mkdir -p /home/lab /var/lab /opt/lab /usr/local/bin /tmp
 printf '%s\\n' \\
   'http://dl-cdn.alpinelinux.org/alpine/v3.24/main' \\

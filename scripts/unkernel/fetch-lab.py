@@ -20,6 +20,7 @@ ARCH = "aarch64"
 CDN = "https://dl-cdn.alpinelinux.org/alpine"
 MIRROR_ROOT = ROOT / "public/alpine-mirror/alpine" / ALPINE
 DISTRO_PATH = ROOT / "public/distros/alpine.erofs"
+IMAGE_STAMP = ROOT / "src/lib/alpineImage.ts"
 MINIROOT_DIR = ROOT / "public/distros"
 REPOS = ("main", "community")
 ROOTS = (
@@ -150,9 +151,21 @@ def resolve(
     return list(chosen.values())
 
 
+def write_image_stamp(alpine: dict[str, object]) -> None:
+    text = (
+        "// Written by scripts/unkernel/fetch-lab.py from the unkernel release.\n"
+        f"export const ALPINE_IMAGE_ID = '{alpine['image']}'\n"
+        f"export const ALPINE_IMAGE_SHA = '{alpine['sha256']}'\n"
+    )
+    if not IMAGE_STAMP.is_file() or IMAGE_STAMP.read_text() != text:
+        IMAGE_STAMP.write_text(text)
+        print(f"wrote {IMAGE_STAMP}")
+
+
 def download_distro() -> None:
     meta = json.loads(fetch(f"{RELEASE}/distros.json").decode())
     alpine = next(item for item in meta["distros"] if item["name"] == "alpine")
+    write_image_stamp(alpine)
     DISTRO_PATH.parent.mkdir(parents=True, exist_ok=True)
     if DISTRO_PATH.is_file() and DISTRO_PATH.stat().st_size == alpine["size"]:
         digest = sha256(DISTRO_PATH.read_bytes())

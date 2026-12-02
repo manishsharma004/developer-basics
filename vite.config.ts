@@ -19,7 +19,7 @@ function rawPublicBinaries(): Plugin {
     const size = fs.statSync(file).size
     res.setHeader('Content-Type', 'application/octet-stream')
     res.setHeader('Accept-Ranges', 'bytes')
-    res.setHeader('Cache-Control', 'no-cache')
+    res.setHeader('Cache-Control', raw.endsWith('.erofs') ? 'no-store' : 'no-cache')
     const range = req.headers.range
     const match = typeof range === 'string' ? /^bytes=(\d*)-(\d*)$/.exec(range) : null
     if (!match) {
