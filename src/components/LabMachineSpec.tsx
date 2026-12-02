@@ -1,4 +1,5 @@
 import { getCrossOriginIsolated } from '../lib/crossOriginIsolation.ts'
+import { bootCpuCount } from '../lib/unkernelShell.ts'
 import {
   DISK_OPTIONS,
   LAB_LIB_OPTIONS,
@@ -32,6 +33,7 @@ export function LabMachineSpec({
   onBoot: () => void
 }) {
   const isolated = machine.booted ? machine.isolated : getCrossOriginIsolated()
+  const cpuCap = bootCpuCount(4)
   const items = [
     ['Distro', `${machine.distro} ${machine.arch}`],
     ['vCPU', String(machine.vcpus)],
@@ -50,11 +52,11 @@ export function LabMachineSpec({
         <label className="lab-boot__field">
           vCPU
           <select
-            value={draft.vcpus}
+            value={Math.min(draft.vcpus, cpuCap)}
             onChange={(event) => onDraft({ ...draft, vcpus: Number(event.target.value) })}
           >
             {VCPU_OPTIONS.map((cpus) => (
-              <option key={cpus} value={cpus}>
+              <option key={cpus} value={cpus} disabled={cpus > cpuCap}>
                 {cpus}
               </option>
             ))}
@@ -104,10 +106,9 @@ export function LabMachineSpec({
       </div>
       <p className="lab-boot__note">
         The shell installs git, zsh, tree, and fastfetch. vim, Python, Podman, Node, Bun, and the
-        databases stay off until checked. A different disk size starts an empty volume.
-        {draft.vcpus > 1 && !isolated
-          ? ' Extra vCPUs need localhost or HTTPS; this page stays at one vCPU.'
-          : ''}
+        databases stay off until checked. A different disk size starts an empty volume. Files in
+        /data stay on this disk.
+        {cpuCap === 1 ? ' This page can start one vCPU. Localhost and HTTPS can start more.' : ''}
       </p>
       <dl className="lab-machine" aria-label="Linux machine now running">
         {items.map(([label, value]) => (

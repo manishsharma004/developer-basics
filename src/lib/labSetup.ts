@@ -109,10 +109,18 @@ if [ ! -f /var/lab/base-v3 ]; then
     rm -f /tmp/ohmyzsh.tar.gz
   fi
   cat > /root/.zshrc << 'ZSHRC'
+# lab-history
+HISTFILE=/root/.zsh_history
+HISTSIZE=5000
+SAVEHIST=5000
+if [ ! -f "$HISTFILE" ]; then
+  : > "$HISTFILE"
+fi
 export ZSH=/root/.oh-my-zsh
 ZSH_THEME="robbyrussell"
 plugins=(git)
 source "$ZSH/oh-my-zsh.sh"
+unsetopt SHARE_HISTORY
 ZSHRC
   rm -rf /var/cache/apk/*
   : > /var/lab/base-v3
@@ -123,6 +131,29 @@ if [ "$(cat /var/lab/libs-v3 2>/dev/null || true)" != ${JSON.stringify(stamp)} ]
   rm -rf /var/cache/apk /tmp/*
   printf '%s\\n' ${JSON.stringify(stamp)} > /var/lab/libs-v3
 fi
+if [ -f /root/.zshrc ] && ! grep -q 'lab-history' /root/.zshrc; then
+  cat > /root/.zshrc << 'ZSHRC'
+# lab-history
+HISTFILE=/root/.zsh_history
+HISTSIZE=5000
+SAVEHIST=5000
+if [ ! -f "$HISTFILE" ]; then
+  : > "$HISTFILE"
+fi
+export ZSH=/root/.oh-my-zsh
+ZSH_THEME="robbyrussell"
+plugins=(git)
+source "$ZSH/oh-my-zsh.sh"
+unsetopt SHARE_HISTORY
+ZSHRC
+fi
+if [ ! -f /root/.zsh_history ] || ! zsh -f -c 'fc -R /root/.zsh_history' >/dev/null 2>&1; then
+  rm -f /root/.zsh_history
+  : > /root/.zsh_history
+  chmod 600 /root/.zsh_history
+fi
+mkdir -p /data
+chmod 1777 /data || true
 printf '%s\\n' '#!/bin/sh' 'exec sh /opt/lab/kubectl.sh "$@"' > /usr/local/bin/kubectl
 printf '%s\\n' '#!/bin/sh' 'exec sh /opt/lab/compose.sh "$@"' > /usr/local/bin/compose
 chmod 755 /usr/local/bin/kubectl /usr/local/bin/compose

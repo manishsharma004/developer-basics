@@ -1,4 +1,4 @@
-import { createKernel, type KernelHandle } from 'unkernel/web'
+import { createKernel, webCpuBlocker, type KernelHandle } from 'unkernel/web'
 import { base } from './assetBase.ts'
 import { getCrossOriginIsolated } from './crossOriginIsolation.ts'
 import { LAB_HOME, labMounts } from './labFiles.ts'
@@ -34,6 +34,13 @@ export function resetUnkernelLoad(): void {
 function asset(path: string): string {
   const prefix = base.endsWith('/') ? base : `${base}/`
   return `${prefix}${path.replace(/^\//, '')}`
+}
+
+/** Extra CPUs need shared memory, which this page only has on localhost or HTTPS. */
+export function bootCpuCount(requested: number): number {
+  const asked = Math.max(1, Math.floor(requested))
+  if (asked === 1) return 1
+  return webCpuBlocker({ worker: true }) ? 1 : asked
 }
 
 function pageUrl(path: string): string {
@@ -110,10 +117,11 @@ export async function runUnkernelTerminal(
   fit.fit()
 
   report('Booting Linux…')
+  const cpus = bootCpuCount(config.vcpus)
   const vm: KernelHandle = await createKernel({
     distro: asset('distros/alpine.erofs'),
     worker: true,
-    cpus: config.vcpus,
+    cpus,
     // A LAN address over http is not a trustworthy origin, so the browser
     // ignores COOP and SharedArrayBuffer is unavailable. Messages still work.
     shared: getCrossOriginIsolated(),
@@ -145,7 +153,7 @@ export async function runUnkernelTerminal(
   onMachine?.({
     distro: LAB_MACHINE.distro,
     arch: LAB_MACHINE.arch,
-    vcpus: vm.stats().cpus || config.vcpus,
+    vcpus: vm.stats().cpus || cpus,
     memoryMiB: vm.memoryMiB,
     memoryRequestedMiB: config.memoryMiB,
     diskGiB: config.diskGiB,
@@ -158,6 +166,20 @@ export async function runUnkernelTerminal(
   if (setup.exitCode !== 0) {
     await vm.stop()
     throw new Error(setup.stderr || setup.stdout || 'Lab setup failed')
+  }
+  const nproc = await vm.exec('nproc', [], { user: 'root' })
+  const guestCpus = Number.parseInt(nproc.stdout.trim(), 10)
+  if (Number.isFinite(guestCpus) && guestCpus > 0) {
+    onMachine?.({
+      distro: LAB_MACHINE.distro,
+      arch: LAB_MACHINE.arch,
+      vcpus: guestCpus,
+      memoryMiB: vm.memoryMiB,
+      memoryRequestedMiB: config.memoryMiB,
+      diskGiB: config.diskGiB,
+      isolated: getCrossOriginIsolated(),
+      booted: true,
+    })
   }
 
   report('Starting shell…')
@@ -194,6 +216,13 @@ export async function runUnkernelTerminal(
     onData.dispose()
     term.dispose()
     void shell.close()
-    void vm.stop()
+    void (async () => {
+      try {
+        await vm.sync()
+      } catch {
+        /* the disk may already be closed */
+      }
+      await vm.stop()
+    })()
   }
 }
