@@ -638,7 +638,7 @@ export const k8sCommands = createChapterLesson({
         Use <code>kubectl get all</code> cautiously — it is not everything, but a quick overview.
       </Callout>
       {simNote(
-        <span>Wasmer shell with simulated kubectl, or React KubectlLab fallback.</span>,
+        <span>Linux shell with the lab kubectl helper, or React KubectlLab fallback.</span>,
         <span>Real kubectl talks HTTPS to API server with kubeconfig credentials.</span>,
       )}
     </>

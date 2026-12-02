@@ -23,8 +23,8 @@ Local dev: `http://localhost:5173/architecture/developer-basics-runtime.architec
 
 - **Static delivery** — GitHub Actions → GitHub Pages (no app server)
 - **COI service worker** — enables `SharedArrayBuffer` for WASM shells
-- **Lesson runtimes** — Pyodide (Python), v86 (Alpine+Podman), Wasmer (bash fallback)
-- **Client state** — IndexedDB for progress and v86 VM snapshots
+- **Lesson runtimes** — Pyodide (Python), unkernel (Alpine+Podman)
+- **Client state** — IndexedDB for progress and the unkernel data disk
 
 ## Install Archify (Cursor skill)
 

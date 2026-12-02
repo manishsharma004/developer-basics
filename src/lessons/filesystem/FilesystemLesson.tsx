@@ -1,6 +1,6 @@
 import { Lesson } from '../components/Lesson.tsx'
 import { Section, Callout, SimReality, UnderTheHood, TryThis, Recap, Quiz, KeyTerms } from '../components/blocks.tsx'
-import { FilesystemPlayground } from './FilesystemPlayground.tsx'
+import { LinuxTerminal } from '../../components/LinuxTerminal.tsx'
 
 export default function FilesystemLesson() {
   return (
@@ -48,8 +48,9 @@ export default function FilesystemLesson() {
         <SimReality
           inSim={
             <>
-              A small, in-memory tree with a handful of Unix-like commands. Permissions
-              are simplified; there is no real disk I/O.
+              An Alpine filesystem inside unkernel. Commands are the real programs
+              (<code>ls</code>, <code>mkdir</code>, <code>vim</code>, <code>zsh</code>).
+              The disk is the browser's persistent lab disk, not a picture of a tree.
             </>
           }
           inReality={
@@ -64,17 +65,18 @@ export default function FilesystemLesson() {
 
       <Section id="playground" title="Try it live">
         <p className="prose">
-          This is a real filesystem running in your browser (via Python compiled
-          to WebAssembly). Commands genuinely create, read, and delete files, and
-          the tree on the right updates as you go.
+          This directory is a real Alpine filesystem in the Linux guest. The sample
+          tree lives at <code>/home/dev</code>. <code>ls</code>, <code>mkdir</code>,
+          and <code>vi</code> change those files on disk. Check vim or Python above
+          the terminal when you want those programs.
         </p>
-        <FilesystemPlayground />
+        <LinuxTerminal cwd="/home/dev" hint="Try: tree, ls -l, neofetch, vi README.md" />
         <TryThis>
           Run <code>tree</code>, then <code>cd projects/webapp</code> and{' '}
-          <code>ls -l</code>. Create something with{' '}
-          <code>mkdir demo</code> and <code>touch demo/hello.txt</code> and watch
-          the tree update. Then switch to the <strong>Python</strong> tab and run{' '}
-          <code>import os; os.listdir('.')</code> — same files, seen from code.
+          <code>ls -l</code>. Create a folder with <code>mkdir demo</code> and{' '}
+          <code>touch demo/hello.txt</code>. Check Python, boot again, then run{' '}
+          <code>python3 -c 'import os; print(os.listdir("."))'</code> — same files,
+          seen from Python.
         </TryThis>
       </Section>
 

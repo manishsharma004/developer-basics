@@ -1,5 +1,6 @@
 import { Lesson } from '../components/Lesson.tsx'
 import { Section, Callout, TryThis, Recap, Quiz, KeyTerms } from '../components/blocks.tsx'
+import { LinuxTerminal } from '../../components/LinuxTerminal.tsx'
 import { SemverPlayground } from './SemverPlayground.tsx'
 
 export default function PackageManagersLesson() {
@@ -27,6 +28,7 @@ export default function PackageManagersLesson() {
 
       <Section id="playground" title="Try semver ranges">
         <SemverPlayground />
+        <LinuxTerminal cwd="/home/lab" hint="The guest package manager: apk info git" />
         <TryThis>
           Set range <code>^1.2.0</code> and try version <code>2.0.0</code> vs <code>1.9.0</code>.
           Toggle the lockfile checkbox and discuss reproducible CI builds.

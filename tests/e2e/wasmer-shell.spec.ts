@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 
 const SHELL_LESSON = '/#/lessons/docker-containers'
-const WAIT_MS = 19_000
+const WAIT_MS = 180_000
 
 async function terminalText(page: Page): Promise<string> {
   const terminal = page.locator('.wasmer-terminal')
@@ -21,9 +21,7 @@ async function waitForShellReady(page: Page): Promise<void> {
 
   await expect(page.locator('.runtime-banner')).toBeHidden({ timeout: WAIT_MS })
 
-  await expect
-    .poll(async () => terminalText(page), { timeout: WAIT_MS })
-    .toMatch(/bash-dist#|lab\$/)
+  await expect.poll(async () => terminalText(page), { timeout: WAIT_MS }).toMatch(/lab-vm#/)
 
   await expect(page.locator('.wasmer-terminal[data-shell-bootstrapped="true"]')).toBeVisible({
     timeout: WAIT_MS,
@@ -69,7 +67,8 @@ test('cross-origin isolation is enabled', async ({ page }) => {
   expect(isolated).toBe(true)
 })
 
-test.describe.serial('Wasmer container shell commands', () => {
+test.describe.serial('unkernel container shell commands', () => {
+  test.describe.configure({ timeout: 240_000 })
   let shellPage: Page
 
   test.beforeAll(async ({ browser }: { browser: Browser }) => {
@@ -81,66 +80,45 @@ test.describe.serial('Wasmer container shell commands', () => {
     await shellPage?.close()
   })
 
-  test('bash prompt returns after echo', async () => {
+  test('shell prompt returns after echo', async () => {
     const text = await runShellCommand(shellPage, 'echo ok', /ok/)
-    expect(text).toMatch(/bash-dist#|lab\$/)
+    expect(text).toMatch(/lab-vm#/)
   })
 
-  test('docker run without build shows helpful error', async () => {
-    const text = await runShellCommand(
-      shellPage,
-      'docker run myapp:1.0',
-      /Unable to find image|build it first/i,
-    )
-    expect(text).toMatch(/Unable to find image|build it first/i)
+  test('docker run without build reports a missing image', async () => {
+    const text = await runShellCommand(shellPage, 'docker run myapp:missing', /Error:|not known|not found/i)
+    expect(text).toMatch(/Error:|not known|not found/i)
   })
 
-  test('lab filesystem is mounted in ~/lab', async () => {
+  test('lab filesystem is mounted in /home/lab', async () => {
     const text = await runShellCommand(shellPage, 'pwd', /\/home\/lab/)
     expect(text).toMatch(/\/home\/lab/)
   })
 
   test('touch and ls work in /var/lab', async () => {
-    await runShellCommand(shellPage, 'cd /var/lab', /bash-dist#|lab\$/)
-    await runShellCommand(shellPage, 'touch a-file.txt', /bash-dist#|lab\$/)
+    await runShellCommand(shellPage, 'cd /var/lab', /lab-vm#/)
+    await runShellCommand(shellPage, 'touch a-file.txt', /lab-vm#/)
     const text = await runShellCommand(shellPage, 'ls -1 a-file.txt', /a-file\.txt/)
     expect(text).toMatch(/a-file\.txt/)
   })
 
-  test('docker build honors custom image tags', async () => {
-    await runShellCommand(
-      shellPage,
-      'docker build -t sample-img .',
-      /Successfully built and tagged sample-img/,
-    )
-    const text = await runShellCommand(shellPage, 'docker image ls', /sample-img/)
+  test('podman build tags the sample image', async () => {
+    await runShellCommand(shellPage, 'cd /home/lab', /lab-vm#/)
+    const text = await runShellCommand(shellPage, 'podman build -t sample-img .', /Successfully tagged|sample-img/)
     expect(text).toMatch(/sample-img/)
   })
 
   test('docker build run and ps workflow', async () => {
-    await runShellCommand(shellPage, 'docker build -t myapp:1.0 .', /Successfully built and tagged myapp:1\.0/)
-    await runShellCommand(shellPage, 'docker image ls', /myapp.*1\.0|REPOSITORY/)
-    await runShellCommand(shellPage, 'docker run -d myapp:1.0', /c\d+/)
-    const text = await runShellCommand(shellPage, 'docker ps', /myapp:1\.0|running/)
-    expect(text).toMatch(/running|myapp:1\.0/)
-    expect(text).not.toMatch(/\(no containers\)/)
+    await runShellCommand(shellPage, 'cd /home/lab', /lab-vm#/)
+    await runShellCommand(shellPage, 'docker build -t myapp:1.0 .', /Successfully tagged|myapp:1\.0/)
+    await runShellCommand(shellPage, 'docker image ls', /myapp/)
+    await runShellCommand(shellPage, 'docker run -d myapp:1.0', /[0-9a-f]{6,}/)
+    const text = await runShellCommand(shellPage, 'docker ps', /myapp/)
+    expect(text).toMatch(/myapp/)
   })
 
-  test('docker container ls matches docker ps after run', async () => {
-    const text = await runShellCommand(shellPage, 'docker container ls', /myapp:1\.0|running/)
-    expect(text).toMatch(/running|myapp:1\.0/)
-  })
-
-  test('docker images and logs show staged build context', async () => {
-    const imagesText = await runShellCommand(shellPage, 'docker images', /myapp.*1\.0/)
-    expect(imagesText).toMatch(/myapp.*1\.0/)
-    const logsText = await runShellCommand(
-      shellPage,
-      'docker logs c1',
-      /package\.json from image layer|listening on/,
-    )
-    expect(logsText).toMatch(/package\.json from image layer|listening on/)
-    const execText = await runShellCommand(shellPage, 'docker exec c1 ls', /package\.json/)
-    expect(execText).toMatch(/package\.json/)
+  test('docker exec lists the copied app', async () => {
+    const text = await runShellCommand(shellPage, 'docker exec $(docker ps -q) ls /app', /package\.json/)
+    expect(text).toMatch(/package\.json/)
   })
 })

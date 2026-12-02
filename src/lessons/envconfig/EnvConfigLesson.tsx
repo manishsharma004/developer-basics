@@ -1,5 +1,6 @@
 import { Lesson } from '../components/Lesson.tsx'
 import { Section, Callout, TryThis, Recap, Quiz, KeyTerms } from '../components/blocks.tsx'
+import { LinuxTerminal } from '../../components/LinuxTerminal.tsx'
 import { ConfigResolver } from './ConfigResolver.tsx'
 
 export default function EnvConfigLesson() {
@@ -28,6 +29,7 @@ export default function EnvConfigLesson() {
 
       <Section id="playground" title="Resolve config">
         <ConfigResolver />
+        <LinuxTerminal cwd="/home/lab" hint="On the guest: printenv PATH; then FOO=lab printenv FOO" />
         <TryThis>
           Toggle file and env overrides and watch PORT change. Turn on "Log secrets" and
           discuss why that's dangerous in production logs.

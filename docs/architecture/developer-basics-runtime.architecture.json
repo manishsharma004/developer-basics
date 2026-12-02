@@ -26,8 +26,8 @@
       {
         "id": "container-labs",
         "label": "Container shell tiers",
-        "focus": ["lesson-shell", "shell-runtime", "v86-vm", "wasmer-shell"],
-        "note": "Container lessons try v86 Alpine+Podman first, fall back to Wasmer bash, then React simulators."
+        "focus": ["lesson-shell", "shell-runtime", "unkernel-vm"],
+        "note": "Container lessons boot Alpine and Podman on unkernel, then fall back to React simulators."
       }
     ]
   },
@@ -113,7 +113,7 @@
       "id": "shell-runtime",
       "type": "frontend",
       "label": "Shell orchestrator",
-      "sublabel": "v86 → Wasmer → sim",
+      "sublabel": "unkernel → sim",
       "pos": [820, 280],
       "size": [160, 60],
       "sources": [
@@ -122,38 +122,27 @@
       ]
     },
     {
-      "id": "v86-vm",
+      "id": "unkernel-vm",
       "type": "external",
-      "label": "v86 Podman VM",
-      "sublabel": "Alpine i386 · 9p rootfs",
+      "label": "unkernel Linux",
+      "sublabel": "Alpine aarch64 · Podman",
       "pos": [1020, 160],
       "size": [150, 60],
       "sources": [
-        { "path": "src/lib/v86.ts", "line": 141, "label": "emulator mount" },
-        { "path": "scripts/v86/Dockerfile", "line": 4, "label": "guest image" }
-      ]
-    },
-    {
-      "id": "wasmer-shell",
-      "type": "external",
-      "label": "Wasmer bash",
-      "sublabel": "fake docker/kubectl",
-      "pos": [1020, 400],
-      "size": [150, 60],
-      "sources": [
-        { "path": "src/lib/wasmer.ts", "line": 400, "label": "registry load" }
+        { "path": "src/lib/unkernelShell.ts", "line": 64, "label": "kernel boot" },
+        { "path": "scripts/unkernel/fetch-lab.py", "line": 1, "label": "image fetch" }
       ]
     },
     {
       "id": "indexeddb",
       "type": "database",
       "label": "IndexedDB",
-      "sublabel": "progress · VM snapshots",
+      "sublabel": "progress · data disk",
       "pos": [620, 440],
       "size": [150, 60],
       "sources": [
         { "path": "src/lib/progressDb.ts", "line": 10, "label": "progress store" },
-        { "path": "src/lib/v86.ts", "line": 40, "label": "VM snapshots" }
+        { "path": "src/lib/unkernelShell.ts", "line": 100, "label": "data disk" }
       ]
     },
     {
@@ -164,7 +153,7 @@
       "pos": [220, 440],
       "size": [150, 60],
       "sources": [
-        { "path": ".github/workflows/deploy.yml", "line": 44, "label": "v86 image cache" }
+        { "path": ".github/workflows/deploy.yml", "line": 37, "label": "unkernel fetch" }
       ]
     }
   ],
@@ -177,8 +166,7 @@
     { "id": "lesson-to-pyodide", "from": "lesson-shell", "to": "pyodide", "label": "Python labs", "fromSide": "top", "toSide": "bottom" },
     { "id": "pyodide-to-cdn", "from": "pyodide", "to": "pyodide-cdn", "label": "fetch WASM" },
     { "id": "lesson-to-shell", "from": "lesson-shell", "to": "shell-runtime", "label": "container labs", "labelDy": 54 },
-    { "id": "shell-to-v86", "from": "shell-runtime", "to": "v86-vm", "label": "primary tier", "variant": "emphasis", "labelAt": [1000, 354] },
-    { "id": "shell-to-wasmer", "from": "shell-runtime", "to": "wasmer-shell", "label": "fallback", "variant": "dashed", "fromSide": "bottom", "toSide": "top", "labelDy": 14 },
+    { "id": "shell-to-unkernel", "from": "shell-runtime", "to": "unkernel-vm", "label": "boot Linux", "variant": "emphasis", "labelAt": [1000, 354] },
     { "id": "lesson-to-idb", "from": "lesson-shell", "to": "indexeddb", "label": "progress", "variant": "dashed", "fromSide": "bottom", "toSide": "top", "labelDy": 58 },
     { "id": "actions-to-pages", "from": "github-actions", "to": "github-pages", "label": "publish dist", "variant": "dashed", "fromSide": "top", "toSide": "bottom" }
   ],
@@ -188,7 +176,7 @@
       "title": "Static delivery",
       "items": [
         "No application server — Vite builds a static SPA",
-        "GitHub Actions lints, builds v86 lab image into dist/, deploys to Pages",
+        "GitHub Actions lints, fetches the unkernel Alpine image and package mirror, deploys to Pages",
         "HashRouter avoids server-side routing on project Pages URLs"
       ]
     },
@@ -197,16 +185,15 @@
       "title": "Lesson runtimes",
       "items": [
         "Pyodide: CPython WASM for Python playgrounds (jsDelivr CDN)",
-        "v86: real Alpine Linux + Podman in-browser (primary shell tier)",
-        "Wasmer: lightweight bash + scripted docker/kubectl CLIs (fallback)"
+        "unkernel: real Linux kernel in WebAssembly, Alpine user space, and Podman"
       ]
     },
     {
       "dot": "rose",
       "title": "Isolation & state",
       "items": [
-        "COI service worker enables SharedArrayBuffer for Wasmer and v86",
-        "IndexedDB stores lesson progress, quiz answers, and v86 VM snapshots",
+        "COI service worker enables SharedArrayBuffer for the unkernel worker",
+        "IndexedDB stores lesson progress, quiz answers, and the unkernel data disk",
         "All execution stays in the learner browser — no backend API"
       ]
     }

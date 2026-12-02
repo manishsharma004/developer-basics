@@ -27,8 +27,7 @@ export function ShellRuntimeBanner({ phase, backend, message, error, onRetry }: 
     }
   }
 
-  const runtimeLabel =
-    backend === 'v86' ? 'v86 Podman VM' : backend === 'wasmer' ? 'Wasmer shell' : 'shell runtime'
+  const runtimeLabel = backend ? 'Linux' : 'shell runtime'
 
   return (
     <div className={`runtime-banner runtime-banner--${state}`} role="status" aria-live="polite">

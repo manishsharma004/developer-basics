@@ -1,6 +1,6 @@
 import { Lesson } from '../components/Lesson.tsx'
 import { Section, Callout, UnderTheHood, TryThis, Recap, Quiz, KeyTerms } from '../components/blocks.tsx'
-import { CliPlayground } from './CliPlayground.tsx'
+import { LinuxTerminal } from '../../components/LinuxTerminal.tsx'
 
 export default function CliLesson() {
   return (
@@ -37,11 +37,13 @@ export default function CliLesson() {
 
       <Section id="playground" title="Compose a pipeline">
         <p className="prose">
-          Edit the input and the pipeline, then run it. The stages execute
-          left-to-right in real Python — change one stage and watch the output
-          change.
+          The log is <code>/home/lab/pipes/app.log</code> on a real Alpine shell.
+          Run the pipeline against it; each stage is the usual GNU/BusyBox tool.
         </p>
-        <CliPlayground />
+        <LinuxTerminal
+          cwd="/home/lab/pipes"
+          hint="Try: grep ERROR app.log | sort | uniq -c"
+        />
         <TryThis>
           Start with <code>grep ERROR</code>, then add <code>| sort | uniq -c</code>{' '}
           to count how many times each error line appears. Add{' '}

@@ -25,9 +25,9 @@ export function ContainerShell({ fallback, hint = DEFAULT_HINT }: ContainerShell
       </div>
       <p className="panel-hint container-shell-hint">
         Run <code>ls</code> and <code>cat Dockerfile</code>, then{' '}
-        <code>podman build -t sample-img .</code> before <code>podman run</code>. Use the shell
-        mode toggle for <strong>Fast (Wasmer)</strong> or <strong>Real VM (v86 Podman)</strong>. The
-        VM image is pre-built on deploy — no Docker needed in the browser.
+        <code>podman build -t sample-img .</code> before <code>podman run</code>. The shell is
+        Alpine Linux on unkernel, with Podman. The base image is imported locally, so the build
+        does not contact a registry.
       </p>
       <ShellTerminal fallback={fallback} />
     </div>

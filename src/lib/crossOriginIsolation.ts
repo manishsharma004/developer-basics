@@ -1,4 +1,4 @@
-/** True when the browser exposes SharedArrayBuffer (required by @wasmer/sdk). */
+/** True when this page may use SharedArrayBuffer. A raw IP over http cannot. */
 export function getCrossOriginIsolated(): boolean {
   return typeof globalThis.crossOriginIsolated !== 'undefined' && globalThis.crossOriginIsolated
 }

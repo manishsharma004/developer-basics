@@ -1,6 +1,6 @@
 import { Lesson } from '../components/Lesson.tsx'
 import { Section, Callout, TryThis, Recap, Quiz, KeyTerms } from '../components/blocks.tsx'
-import { CommitGraph } from './CommitGraph.tsx'
+import { LinuxTerminal } from '../../components/LinuxTerminal.tsx'
 import { ConflictSimulator } from './ConflictSimulator.tsx'
 
 export default function GitAdvancedLesson() {
@@ -32,7 +32,10 @@ export default function GitAdvancedLesson() {
           history. <strong>Merge</strong> preserves the branch topology. Use rebase on
           feature branches before opening a PR; never rebase public shared branches casually.
         </p>
-        <CommitGraph />
+        <LinuxTerminal
+          cwd="/home/lab/repo"
+          hint="Try: git switch -c feature && echo more >> README.md && git add README.md && git commit -m 'feature work'"
+        />
         <TryThis>
           Create a feature branch, commit, checkout main, commit again, then merge feature —
           compare with the basic Git lesson flow.

@@ -1,6 +1,6 @@
 import { Lesson } from '../components/Lesson.tsx'
 import { Section, Callout, UnderTheHood, TryThis, Recap, Quiz, KeyTerms } from '../components/blocks.tsx'
-import { CommitGraph } from './CommitGraph.tsx'
+import { LinuxTerminal } from '../../components/LinuxTerminal.tsx'
 
 export default function GitLesson() {
   return (
@@ -35,11 +35,14 @@ export default function GitLesson() {
 
       <Section id="playground" title="Build a history">
         <p className="prose">
-          Construct a small project history. Commit on <code>main</code>, branch off
-          to try something, commit there, then merge it back — and watch the graph
-          take shape.
+          <code>/home/lab/repo</code> is a real Git repository with one commit.
+          Branch, commit, and merge with Git itself, then inspect the graph with{' '}
+          <code>git log --oneline --graph --all</code>.
         </p>
-        <CommitGraph />
+        <LinuxTerminal
+          cwd="/home/lab/repo"
+          hint="Try: git status, git switch -c feature, then git merge"
+        />
         <TryThis>
           Make a couple of commits on <code>main</code>. Create a branch{' '}
           <code>feature</code> and commit on it. Then <em>checkout</em>{' '}

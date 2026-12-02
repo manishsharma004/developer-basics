@@ -89,7 +89,7 @@ export const containerIntro = createChapterLesson({
   hood: (
     <UnderTheHood title="Browser labs & cross-origin isolation">
       <p className="prose">
-        Shell labs in later chapters use Wasmer in the browser, which needs <code>SharedArrayBuffer</code> and
+        Shell labs in later chapters boot Linux with unkernel, which needs <code>SharedArrayBuffer</code> and
         therefore <strong>cross-origin isolation</strong> (COOP/COEP). GitHub Pages uses{' '}
         <code>coi-serviceworker</code> to enable this.{' '}
         <a href={COI_TROUBLESHOOTING} target="_blank" rel="noreferrer">
@@ -259,7 +259,7 @@ export const dockerContainers = createChapterLesson({
         vars, <code>--restart unless-stopped</code> for daemons on servers.
       </Callout>
       {simNote(
-        <span>Wasmer bash in ~/lab with simulated docker CLI, or React fallback when isolation is unavailable.</span>,
+        <span>unkernel Alpine with Podman in ~/lab, or the React fallback when isolation is unavailable.</span>,
         <span>containerd/dockerd, OCI runtime spec, cgroups, and container networking plugins.</span>,
       )}
     </>

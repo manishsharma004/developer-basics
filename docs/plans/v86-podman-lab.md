@@ -1,6 +1,6 @@
 # v86 + Podman container lab — implementation plan
 
-> Status: **Implemented** (hybrid shell runtime)  
+> Status: **Replaced** by unkernel (Alpine aarch64 + Podman). Do not extend this v86 plan.  
 > Branch: `cursor-agent/v86-podman-lab-9bf7`
 
 ## Goal

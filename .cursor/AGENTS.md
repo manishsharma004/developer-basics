@@ -4,7 +4,7 @@ Instructions for Cursor Cloud Agents and other automated contributors working in
 
 ## Project
 
-Interactive React + TypeScript course with in-browser simulations (Pyodide, Wasmer, v86). Lessons live under `src/lessons/`; routes in `src/lessons/index.tsx` and `src/App.tsx`.
+Interactive React + TypeScript course with in-browser simulations (Pyodide, unkernel). Lessons live under `src/lessons/`; routes in `src/lessons/index.tsx` and `src/App.tsx`.
 
 ## Commands
 
@@ -84,11 +84,11 @@ cursor-agent/<descriptive-name>-<suffix>
 - Lessons: `src/lessons/meta.ts`, `src/lessons/index.tsx`, chapter tracks via `createChapterLesson`.
 - Teacher guides: `src/experience/chapterGuides.ts`, `src/experience/teacherGuides.ts`.
 
-## Containerization lab (v86 / Wasmer)
+## Containerization lab (unkernel)
 
-- Shell toggle: `src/components/ShellBackendToggle.tsx`, `src/lib/shellRuntime.ts`.
-- v86 VM image is built in CI (`bun run v86:build-image`); not committed to git. See `docs/plans/v86-podman-lab.md`.
-- Local dev without Docker: `bun run v86:fetch-lab-image`.
+- Shell: `src/lib/unkernelShell.ts`, `src/lib/useShellRuntime.ts`. Alpine on a real Linux kernel compiled to WebAssembly, with Podman.
+- Fetch the distro, minirootfs, and package mirror before dev or deploy: `bun run unkernel:fetch`. Those files are gitignored under `public/distros/` and `public/alpine-mirror/`.
+- `kubectl` and `compose` in the guest are the lesson helpers in `src/lessons/containerization/programs/`. `docker` is Podman (`podman-docker`).
 
 ## Gotchas
 

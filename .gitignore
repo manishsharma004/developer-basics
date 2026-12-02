@@ -12,6 +12,7 @@ dist
 dist-ssr
 *.local
 *.tsbuildinfo
+.vite
 
 # Editor directories and files
 .vscode/*
@@ -24,11 +25,9 @@ dist-ssr
 *.sln
 *.sw?
 
-# v86 lab VM (built locally; BIOS is committed)
-.cache/v86-tools
-.cache/v86-images
-public/v86/lab-rootfs/*
-!public/v86/lab-rootfs/README.md
+# unkernel lab images and Alpine package mirror (fetched by bun run unkernel:fetch)
+public/distros/*
+public/alpine-mirror/
 
 # Archify skill (install via scripts/install-archify-skill.sh)
 .cursor/skills/

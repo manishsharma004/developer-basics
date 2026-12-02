@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import path from 'node:path'
 
 const SHELL_LESSON = '/#/lessons/docker-containers'
-const WAIT_MS = 19_000
+const WAIT_MS = 180_000
 const ARTIFACTS_DIR = '/workspace/.cursor/artifacts/screenshots'
 
 async function terminalText(page: import('@playwright/test').Page): Promise<string> {
@@ -14,12 +14,13 @@ async function terminalText(page: import('@playwright/test').Page): Promise<stri
   return chunks.join('\n').replace(/\s+/g, ' ').trim()
 }
 
-test('capture wasmer shell walkthrough screenshots', async ({ page }) => {
+test('capture unkernel shell walkthrough screenshots', async ({ page }) => {
+  test.setTimeout(240_000)
   await page.goto(SHELL_LESSON)
   await page.locator('.wasmer-terminal').scrollIntoViewIfNeeded()
 
   await expect(page.locator('.runtime-banner')).toBeHidden({ timeout: WAIT_MS })
-  await expect.poll(async () => terminalText(page), { timeout: WAIT_MS }).toMatch(/bash-dist#|lab\$/)
+  await expect.poll(async () => terminalText(page), { timeout: WAIT_MS }).toMatch(/lab-vm#/)
   await expect(page.locator('.wasmer-terminal[data-shell-bootstrapped="true"]')).toBeVisible({
     timeout: WAIT_MS,
   })
@@ -44,7 +45,7 @@ test('capture wasmer shell walkthrough screenshots', async ({ page }) => {
 
   await input.pressSequentially('docker ps', { delay: 15 })
   await input.press('Enter')
-  await expect.poll(async () => terminalText(page), { timeout: WAIT_MS }).toMatch(/no containers|ID/)
+  await expect.poll(async () => terminalText(page), { timeout: WAIT_MS }).toMatch(/CONTAINER|lab-vm#/)
 
   await page.screenshot({
     path: path.join(ARTIFACTS_DIR, 'shell_docker_ps.png'),

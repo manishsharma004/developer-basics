@@ -800,6 +800,89 @@ a {
    this file so its rules win over the base layout. */
 
 /* Runtime banner + spinner ------------------------------------------------ */
+.lab-boot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.lab-boot__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.lab-boot__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted, #94a3b8);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.lab-boot__field select {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--prose, #e6edf3);
+}
+
+.lab-boot__libs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.lab-boot__lib {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+}
+
+.lab-boot__note {
+  margin: 0;
+  color: var(--muted, #94a3b8);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.lab-machine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.lab-machine__item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  font-size: 0.78rem;
+}
+
+.lab-machine__item dt {
+  margin: 0;
+  color: var(--muted, #94a3b8);
+  font-weight: 600;
+}
+
+.lab-machine__item dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
 .runtime-banner {
   display: flex;
   align-items: center;

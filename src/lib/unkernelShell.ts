@@ -1,0 +1,199 @@
+import { createKernel, type KernelHandle } from 'unkernel/web'
+import { base } from './assetBase.ts'
+import { getCrossOriginIsolated } from './crossOriginIsolation.ts'
+import { LAB_HOME, labMounts } from './labFiles.ts'
+import {
+  defaultLabBoot,
+  LAB_MACHINE,
+  labDiskName,
+  memoryFallbacks,
+  type LabBootConfig,
+  type LabMachineView,
+} from './labMachine.ts'
+import { buildLabSetupScript } from './labSetup.ts'
+
+export type UnkernelLoadPhase = 'idle' | 'loading' | 'ready' | 'error' | 'unsupported'
+
+type ProgressListener = (message: string) => void
+
+const listeners = new Set<ProgressListener>()
+
+function emit(message: string) {
+  for (const listener of listeners) listener(message)
+}
+
+export function onUnkernelProgress(listener: ProgressListener): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+export function resetUnkernelLoad(): void {
+  /* each visit boots its own kernel; the data disk keeps installed packages */
+}
+
+function asset(path: string): string {
+  const prefix = base.endsWith('/') ? base : `${base}/`
+  return `${prefix}${path.replace(/^\//, '')}`
+}
+
+function pageUrl(path: string): string {
+  return new URL(asset(path), window.location.href).href.replace(/\/$/, '')
+}
+
+function waitForLayout(container: HTMLElement): Promise<void> {
+  if (container.clientWidth >= 200 && container.clientHeight >= 120) {
+    return Promise.resolve()
+  }
+  return new Promise((resolve) => {
+    const ro = new ResizeObserver(() => {
+      if (container.clientWidth >= 200 && container.clientHeight >= 120) {
+        ro.disconnect()
+        resolve()
+      }
+    })
+    ro.observe(container)
+    requestAnimationFrame(() => {
+      if (container.clientWidth >= 200 && container.clientHeight >= 120) {
+        ro.disconnect()
+        resolve()
+      }
+    })
+  })
+}
+
+async function pumpOutput(
+  output: ReadableStream<Uint8Array>,
+  write: (chunk: Uint8Array) => void,
+): Promise<void> {
+  const reader = output.getReader()
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) return
+      if (value) write(value)
+    }
+  } catch {
+    /* session closed */
+  }
+}
+
+export async function runUnkernelTerminal(
+  container: HTMLElement,
+  onProgress?: (msg: string) => void,
+  cwd = LAB_HOME,
+  onMachine?: (machine: LabMachineView) => void,
+  config: LabBootConfig = defaultLabBoot(),
+): Promise<() => void> {
+  const report = (msg: string) => {
+    emit(msg)
+    onProgress?.(msg)
+  }
+
+  report('Loading terminal…')
+  const [{ Terminal }, { FitAddon }] = await Promise.all([import('xterm'), import('xterm-addon-fit')])
+  await import('xterm/css/xterm.css')
+  await waitForLayout(container)
+  container.replaceChildren()
+
+  const term = new Terminal({
+    cursorBlink: true,
+    fontSize: 14,
+    lineHeight: 1.15,
+    convertEol: true,
+    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+    theme: { background: '#0d1117', foreground: '#e6edf3', cursor: '#58a6ff' },
+    scrollback: 800,
+  })
+  const fit = new FitAddon()
+  term.loadAddon(fit)
+  term.open(container)
+  fit.fit()
+
+  report('Booting Linux…')
+  const vm: KernelHandle = await createKernel({
+    distro: asset('distros/alpine.erofs'),
+    worker: true,
+    cpus: config.vcpus,
+    // A LAN address over http is not a trustworthy origin, so the browser
+    // ignores COOP and SharedArrayBuffer is unavailable. Messages still work.
+    shared: getCrossOriginIsolated(),
+    memoryMiB: config.memoryMiB,
+    memoryFallbackMiB: memoryFallbacks(config.memoryMiB),
+    disks: [
+      {
+        kind: 'data',
+        template: 'bundled',
+        backend: 'idb',
+        name: labDiskName(config.diskGiB),
+        size: config.diskGiB * 1024 * 1024 * 1024,
+      },
+    ],
+    mounts: labMounts,
+    net: {
+      kind: 'net',
+      backend: {
+        kind: 'wisp',
+        servers: 'wss://127.0.0.1:9/',
+        routes: {
+          'dl-cdn.alpinelinux.org': pageUrl('alpine-mirror'),
+          'lab.local': pageUrl(''),
+        },
+      },
+    },
+  })
+
+  onMachine?.({
+    distro: LAB_MACHINE.distro,
+    arch: LAB_MACHINE.arch,
+    vcpus: vm.stats().cpus || config.vcpus,
+    memoryMiB: vm.memoryMiB,
+    memoryRequestedMiB: config.memoryMiB,
+    diskGiB: config.diskGiB,
+    isolated: getCrossOriginIsolated(),
+    booted: true,
+  })
+
+  report('Preparing the shell…')
+  const setup = await vm.exec('sh', ['-c', buildLabSetupScript(config.libs)], { user: 'root' })
+  if (setup.exitCode !== 0) {
+    await vm.stop()
+    throw new Error(setup.stderr || setup.stdout || 'Lab setup failed')
+  }
+
+  report('Starting shell…')
+  const shell = await vm.spawn('zsh', ['-i'], {
+    user: 'root',
+    cwd,
+    cols: term.cols,
+    rows: term.rows,
+  })
+
+  const onData = term.onData((data) => {
+    void shell.write(data)
+  })
+  void pumpOutput(shell.output, (chunk) => term.write(chunk))
+
+  const onResize = () => {
+    try {
+      fit.fit()
+      shell.resize(term.cols, term.rows)
+    } catch {
+      /* container may be hidden during layout */
+    }
+  }
+  window.addEventListener('resize', onResize)
+  const ro = new ResizeObserver(onResize)
+  ro.observe(container)
+  term.focus()
+  container.dataset.shellBackend = 'unkernel'
+  container.dataset.shellBootstrapped = 'true'
+
+  return () => {
+    window.removeEventListener('resize', onResize)
+    ro.disconnect()
+    onData.dispose()
+    term.dispose()
+    void shell.close()
+    void vm.stop()
+  }
+}

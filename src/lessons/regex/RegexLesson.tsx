@@ -1,5 +1,6 @@
 import { Lesson } from '../components/Lesson.tsx'
 import { Section, Callout, UnderTheHood, TryThis, Recap, Quiz, KeyTerms } from '../components/blocks.tsx'
+import { LinuxTerminal } from '../../components/LinuxTerminal.tsx'
 import { RegexTester } from './RegexTester.tsx'
 
 export default function RegexLesson() {
@@ -36,6 +37,7 @@ export default function RegexLesson() {
           <code>m</code> makes <code>^</code>/<code>$</code> work per line.
         </p>
         <RegexTester />
+        <LinuxTerminal cwd="/home/lab/pipes" hint={'The same match on the guest: grep -E "ERROR|WARN" app.log'} />
         <TryThis>
           Click <strong>emails</strong>, then <strong>phone numbers</strong>, then{' '}
           <strong>order ids</strong> and watch the highlights move. Change{' '}
