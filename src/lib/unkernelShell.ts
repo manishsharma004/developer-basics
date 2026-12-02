@@ -5,8 +5,10 @@ import { LAB_HOME, labMounts } from './labFiles.ts'
 import {
   defaultLabBoot,
   LAB_MACHINE,
+  GUEST_USAGE_SCRIPT,
   labDiskName,
   memoryFallbacks,
+  parseGuestUsage,
   sanitizeLabBoot,
   type LabBootConfig,
   type LabMachineView,
@@ -173,16 +175,23 @@ export async function runUnkernelTerminal(
     },
   })
 
-  onMachine?.({
+  let view: LabMachineView = {
     distro: LAB_MACHINE.distro,
     arch: LAB_MACHINE.arch,
     vcpus: vm.stats().cpus || cpus,
     memoryMiB: vm.memoryMiB,
     memoryRequestedMiB: config.memoryMiB,
+    memoryFreeMiB: null,
     diskGiB: config.diskGiB,
+    diskFreeBytes: null,
     isolated: getCrossOriginIsolated(),
     booted: true,
-  })
+  }
+  const publish = (patch: Partial<LabMachineView>) => {
+    view = { ...view, ...patch }
+    onMachine?.(view)
+  }
+  onMachine?.(view)
 
   report('Preparing the shell…')
   const setup = await vm.exec('sh', ['-c', buildLabSetupScript(config.libs)], { user: 'root' })
@@ -192,18 +201,19 @@ export async function runUnkernelTerminal(
   }
   const nproc = await vm.exec('nproc', [], { user: 'root' })
   const guestCpus = Number.parseInt(nproc.stdout.trim(), 10)
-  if (Number.isFinite(guestCpus) && guestCpus > 0) {
-    onMachine?.({
-      distro: LAB_MACHINE.distro,
-      arch: LAB_MACHINE.arch,
-      vcpus: guestCpus,
-      memoryMiB: vm.memoryMiB,
-      memoryRequestedMiB: config.memoryMiB,
-      diskGiB: config.diskGiB,
-      isolated: getCrossOriginIsolated(),
-      booted: true,
-    })
+  if (Number.isFinite(guestCpus) && guestCpus > 0) publish({ vcpus: guestCpus })
+
+  const readUsage = async () => {
+    try {
+      const usage = await vm.exec('sh', ['-c', GUEST_USAGE_SCRIPT], { user: 'root' })
+      const parsed = parseGuestUsage(usage.stdout)
+      if (parsed.memoryFreeMiB != null || parsed.diskFreeBytes != null) publish(parsed)
+    } catch {
+      /* the kernel is shutting down */
+    }
   }
+  await readUsage()
+  const usageTimer = window.setInterval(() => void readUsage(), 5000)
 
   report('Starting shell…')
   const shell = await vm.spawn('zsh', ['-i'], {
@@ -234,6 +244,7 @@ export async function runUnkernelTerminal(
   container.dataset.shellBootstrapped = 'true'
 
   return () => {
+    window.clearInterval(usageTimer)
     window.removeEventListener('resize', onResize)
     ro.disconnect()
     onData.dispose()

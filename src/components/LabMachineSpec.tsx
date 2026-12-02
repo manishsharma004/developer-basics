@@ -5,6 +5,8 @@ import {
   LAB_LIB_OPTIONS,
   RAM_OPTIONS,
   VCPU_OPTIONS,
+  formatFreeMemory,
+  formatFreeStorage,
   type LabBootConfig,
   type LabLibId,
   type LabMachineView,
@@ -38,7 +40,9 @@ export function LabMachineSpec({
     ['Distro', `${machine.distro} ${machine.arch}`],
     ['vCPU', String(machine.vcpus)],
     ['RAM', ramLabel(machine)],
+    ['RAM left', formatFreeMemory(machine.memoryFreeMiB)],
     ['Disk', `${machine.diskGiB} GB`],
+    ['Storage left', formatFreeStorage(machine.diskFreeBytes)],
     ['Memory mode', isolated ? 'shared' : 'messages'],
   ]
 

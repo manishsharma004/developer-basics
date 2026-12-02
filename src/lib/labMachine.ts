@@ -114,10 +114,53 @@ export type LabMachineView = {
   vcpus: number
   memoryMiB: number
   memoryRequestedMiB: number
+  /** MemAvailable, in MiB. Null until the guest reports it. */
+  memoryFreeMiB: number | null
   diskGiB: number
+  /** Free bytes on the persistent /data volume. Null until the guest reports it. */
+  diskFreeBytes: number | null
   isolated: boolean
   booted: boolean
 }
+
+export type GuestUsage = {
+  memoryFreeMiB: number
+  diskFreeBytes: number
+}
+
+/** Parse `mem <kib>` and `disk <bytes>` lines from the guest capacity probe. */
+export function parseGuestUsage(stdout: string): Partial<GuestUsage> {
+  const usage: Partial<GuestUsage> = {}
+  for (const line of stdout.split('\n')) {
+    const [kind, raw] = line.trim().split(/\s+/)
+    const value = Number(raw)
+    if (!Number.isFinite(value) || value < 0) continue
+    if (kind === 'mem') usage.memoryFreeMiB = Math.round(value / 1024)
+    if (kind === 'disk') usage.diskFreeBytes = Math.round(value)
+  }
+  return usage
+}
+
+export function formatFreeMemory(memoryFreeMiB: number | null): string {
+  if (memoryFreeMiB == null) return '—'
+  if (memoryFreeMiB >= 1024) return `${(memoryFreeMiB / 1024).toFixed(1)} GB`
+  return `${memoryFreeMiB} MB`
+}
+
+export function formatFreeStorage(diskFreeBytes: number | null): string {
+  if (diskFreeBytes == null) return '—'
+  const gb = diskFreeBytes / (1024 * 1024 * 1024)
+  if (gb >= 10) return `${Math.round(gb)} GB`
+  if (gb >= 1) return `${gb.toFixed(1)} GB`
+  return `${Math.max(0, Math.round(diskFreeBytes / (1024 * 1024)))} MB`
+}
+
+export const GUEST_USAGE_SCRIPT = `
+awk '/^MemAvailable:/ { printf "mem %s\\n", $2 }' /proc/meminfo
+if ! df -B1 -P /data 2>/dev/null | awk 'NR==2 { printf "disk %s\\n", $4; found=1 } END { exit !found }'; then
+  df -B1 -P / | awk 'NR==2 { printf "disk %s\\n", $4 }'
+fi
+`
 
 export function requestedLabMachine(config: LabBootConfig = defaultLabBoot()): LabMachineView {
   return {
@@ -126,7 +169,9 @@ export function requestedLabMachine(config: LabBootConfig = defaultLabBoot()): L
     vcpus: config.vcpus,
     memoryMiB: config.memoryMiB,
     memoryRequestedMiB: config.memoryMiB,
+    memoryFreeMiB: null,
     diskGiB: config.diskGiB,
+    diskFreeBytes: null,
     isolated: false,
     booted: false,
   }
