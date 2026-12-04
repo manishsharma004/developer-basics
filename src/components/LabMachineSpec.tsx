@@ -116,6 +116,8 @@ export function LabMachineSpec({
         {draft.libs.postgres ? ' PostgreSQL: pg-start, then psql -U postgres.' : ''}
         {draft.libs.valkey ? ' Valkey: valkey-start, then valkey-cli.' : ''}
         {cpuCap === 1 ? ' This page can start one vCPU. Localhost and HTTPS can start more.' : ''}
+        {' '}
+        curl and docker pull reach the internet through a proxy, which can see each host name.
       </p>
       <dl className="lab-machine" aria-label="Linux machine now running">
         {items.map(([label, value]) => (
