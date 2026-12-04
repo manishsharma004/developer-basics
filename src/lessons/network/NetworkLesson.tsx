@@ -1,5 +1,6 @@
 import { Lesson } from '../components/Lesson.tsx'
 import { Section, Callout, SimReality, UnderTheHood, TryThis, Recap, Quiz, KeyTerms } from '../components/blocks.tsx'
+import { LinuxTerminal } from '../../components/LinuxTerminal.tsx'
 import { RequestTracer, UrlAnatomy } from './RequestTracer.tsx'
 import { HttpMatchQuiz } from './HttpMatchQuiz.tsx'
 
@@ -38,7 +39,8 @@ export default function NetworkLesson() {
           inSim={
             <>
               A stylized timeline with adjustable RTT and toggles for DNS cache and
-              keep-alive. No real packets leave your browser.
+              keep-alive. That timeline does not send packets. The shell on this page
+              does: <code>curl</code> opens a real connection from the Linux guest.
             </>
           }
           inReality={
@@ -72,6 +74,14 @@ export default function NetworkLesson() {
           and connection reuse cut it down.
         </p>
         <RequestTracer />
+        <p className="prose">
+          Then send the same kind of request from the guest. The status line is a
+          real reply from example.com.
+        </p>
+        <LinuxTerminal
+          cwd="/root"
+          hint="curl -sI --max-time 15 http://example.com | head -n 5"
+        />
         <TryThis>
           Send a request, then enable <strong>DNS cached</strong> and{' '}
           <strong>keep-alive</strong> and send again — notice how much of the time

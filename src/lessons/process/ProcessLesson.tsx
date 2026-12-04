@@ -1,5 +1,6 @@
 import { Lesson } from '../components/Lesson.tsx'
 import { Section, Callout, SimReality, UnderTheHood, TryThis, Recap, Quiz, KeyTerms } from '../components/blocks.tsx'
+import { LinuxTerminal } from '../../components/LinuxTerminal.tsx'
 import { SchedulerPlayground } from './SchedulerPlayground.tsx'
 
 const STATES = [
@@ -108,6 +109,12 @@ export default function ProcessLesson() {
           Running a command with <code>&amp;</code> in a shell tells it{' '}
           <em>not</em> to <code>wait()</code> — that's a background job.
         </Callout>
+        <p className="prose">
+          The guest below is a real Linux kernel. <code>ps</code> lists its processes,{' '}
+          <code>$$</code> is this shell's pid, and <code>/proc</code> is the kernel's
+          table for that process.
+        </p>
+        <LinuxTerminal cwd="/root" hint="ps; echo $$; head -n 5 /proc/$$/status" />
       </Section>
 
       <Section id="hood" title="Under the hood">

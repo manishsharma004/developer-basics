@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import { createChapterLesson } from '../components/ChapterLesson.tsx'
 import { Callout, CodePreview, SimReality, UnderTheHood, TryThis } from '../components/blocks.tsx'
+import { LinuxTerminal } from '../../components/LinuxTerminal.tsx'
 import { SnippetRunner } from '../components/SnippetRunner.tsx'
 import { SQL_SNIPPETS, snippets } from './snippets.ts'
 import { SqlPlayground } from './SqlPlayground.tsx'
@@ -47,6 +48,11 @@ export const SQL_CHAPTERS: Record<string, ComponentType> = {
     playground: (
       <>
         <SqlPlayground sampleLabels={['All customers']} />
+        <p className="prose">
+          The same language runs in the guest. Check SQLite above the terminal and
+          reboot, then ask <code>sqlite3</code> for <code>1+1</code>.
+        </p>
+        <LinuxTerminal cwd="/root" hint={'sqlite3 :memory: "select 1+1;"'} />
         <TryThis>
           Run the query, then change <code>SELECT *</code> to <code>SELECT name, city</code> and re-run.
         </TryThis>
@@ -441,7 +447,16 @@ cur.execute("SELECT name FROM users WHERE id = %s", (user_id,))`}
         </Callout>
       </>
     ),
-    playground: <SnippetRunner snippets={snippets('Postgres-style connector')} />,
+    playground: (
+      <>
+        <SnippetRunner snippets={snippets('Postgres-style connector')} />
+        <p className="prose">
+          Check PostgreSQL above the terminal and reboot. <code>pg-start</code> creates
+          a cluster on <code>127.0.0.1:5432</code>, then <code>psql</code> runs SQL on it.
+        </p>
+        <LinuxTerminal cwd="/root" hint="pg-start; psql -U postgres -c 'select 1;'" />
+      </>
+    ),
     terms: [
       { term: 'PostgreSQL', def: 'A production-grade relational database server.' },
       { term: 'DSN', def: 'Connection string encoding host, port, database, and credentials.' },

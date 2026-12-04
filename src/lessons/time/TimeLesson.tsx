@@ -1,5 +1,6 @@
 import { Lesson } from '../components/Lesson.tsx'
 import { Section, Callout, UnderTheHood, TryThis, Recap, Quiz, KeyTerms } from '../components/blocks.tsx'
+import { LinuxTerminal } from '../../components/LinuxTerminal.tsx'
 import { TimeConverter } from './TimeConverter.tsx'
 
 export default function TimeLesson() {
@@ -44,6 +45,11 @@ export default function TimeLesson() {
           several timezones. Add an hour or a day and watch every zone move together.
         </p>
         <TimeConverter />
+        <p className="prose">
+          The guest clock is a Unix timestamp too. <code>date -u +%s</code> prints
+          seconds since the epoch; <code>date -u</code> prints that same instant in UTC.
+        </p>
+        <LinuxTerminal cwd="/root" hint="date -u +%s; date -u" />
         <TryThis>
           Hit <strong>Now</strong>, then compare New York and Tokyo — the offset
           between them is the difference. Add <strong>+1 day</strong> and note that
