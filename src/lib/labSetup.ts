@@ -118,6 +118,23 @@ VK
     rm -f /tmp/alpine-minirootfs.tar.gz
   fi`
     : ''
+  // This kernel has no netfilter and no bpf. Netavark's iptables rules fail
+  // on the FORWARD chain, and crun's cgroup device filter calls bpf.
+  const configurePodman = libs.podman
+    ? `
+mkdir -p /etc/containers
+: > /etc/containers/nodocker
+cat > /etc/containers/containers.conf << 'EOF'
+[containers]
+cgroups = "disabled"
+[network]
+firewall_driver = "none"
+[engine]
+cgroup_manager = "cgroupfs"
+events_logger = "file"
+EOF
+`
+    : ''
 
   return `
 set -eu
@@ -168,7 +185,7 @@ if [ "$(cat /var/lab/libs-v3 2>/dev/null || true)" != ${JSON.stringify(stamp)} ]
   mkdir -p /var/cache/apk /tmp${installLibs}${installBun}${installPodman}
   rm -rf /var/cache/apk /tmp/*
   printf '%s\\n' ${JSON.stringify(stamp)} > /var/lab/libs-v3
-fi${startPostgres}${startValkey}
+fi${configurePodman}${startPostgres}${startValkey}
 if [ -f /root/.zshrc ] && ! grep -q 'lab-history' /root/.zshrc; then
   cat > /root/.zshrc << 'ZSHRC'
 # lab-history
