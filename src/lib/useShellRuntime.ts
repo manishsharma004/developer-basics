@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { requestedLabMachine, type LabBootConfig, type LabMachineView } from './labMachine.ts'
+import { dataDiskInfo } from 'unkernel/web'
+import { labDiskName, requestedLabMachine, type LabBootConfig, type LabMachineView } from './labMachine.ts'
 import { UNKERNEL_LOAD_TIMEOUT_MS, type ShellBackend, type ShellLoadPhase } from './shellRuntime.ts'
 import { onUnkernelProgress, runUnkernelTerminal } from './unkernelShell.ts'
 
@@ -52,7 +53,9 @@ export function useShellRuntime(
               host,
               (msg) => mounted.current && setMessage(msg),
               cwd,
-              (next) => mounted.current && setMachine(next),
+              (next) =>
+                mounted.current &&
+                setMachine((prev) => ({ ...next, diskBrowserBytes: prev.diskBrowserBytes })),
               config,
             )
             cleanupRef.current = cleanup
@@ -90,6 +93,30 @@ export function useShellRuntime(
       unsubscribe()
     }
   }, [config, cwd, hostRef])
+
+  useEffect(() => {
+    let cancelled = false
+    const read = async () => {
+      try {
+        const info = await dataDiskInfo({
+          name: labDiskName(config.diskGiB),
+          backend: 'idb',
+          bytes: true,
+        })
+        if (!cancelled) {
+          setMachine((prev) => ({ ...prev, diskBrowserBytes: info.bytes ?? 0 }))
+        }
+      } catch {
+        /* the store may be mid-reset */
+      }
+    }
+    void read()
+    const timer = window.setInterval(() => void read(), 4000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [config.diskGiB])
 
   return { phase, backend, message, error, machine }
 }

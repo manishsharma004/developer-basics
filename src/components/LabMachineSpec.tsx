@@ -5,19 +5,13 @@ import {
   LAB_LIB_OPTIONS,
   RAM_OPTIONS,
   VCPU_OPTIONS,
-  formatFreeMemory,
-  formatFreeStorage,
+  diskUsedGiB,
+  formatUsageRatio,
+  memoryUsedMiB,
   type LabBootConfig,
   type LabLibId,
   type LabMachineView,
 } from '../lib/labMachine.ts'
-
-function ramLabel(machine: LabMachineView): string {
-  if (!machine.booted || machine.memoryMiB === machine.memoryRequestedMiB) {
-    return `${machine.memoryMiB} MB`
-  }
-  return `${machine.memoryMiB} MB (asked ${machine.memoryRequestedMiB})`
-}
 
 export function LabMachineSpec({
   machine,
@@ -26,6 +20,7 @@ export function LabMachineSpec({
   booting,
   onDraft,
   onBoot,
+  onReset,
 }: {
   machine: LabMachineView
   draft: LabBootConfig
@@ -33,16 +28,18 @@ export function LabMachineSpec({
   booting: boolean
   onDraft: (next: LabBootConfig) => void
   onBoot: () => void
+  onReset: () => void
 }) {
   const isolated = machine.booted ? machine.isolated : getCrossOriginIsolated()
   const cpuCap = bootCpuCount(4)
   const items = [
     ['Distro', `${machine.distro} ${machine.arch}`],
     ['vCPU', String(machine.vcpus)],
-    ['RAM', ramLabel(machine)],
-    ['RAM left', formatFreeMemory(machine.memoryFreeMiB)],
-    ['Disk', `${machine.diskGiB} GB`],
-    ['Storage left', formatFreeStorage(machine.diskFreeBytes)],
+    [
+      'RAM',
+      formatUsageRatio(memoryUsedMiB(machine.memoryMiB, machine.memoryFreeMiB), machine.memoryMiB, 'MB'),
+    ],
+    ['Disk', formatUsageRatio(diskUsedGiB(machine.diskBrowserBytes), machine.diskGiB, 'GB')],
     ['Memory mode', isolated ? 'shared' : 'messages'],
   ]
 
@@ -95,6 +92,9 @@ export function LabMachineSpec({
         <button type="button" className="btn btn--sm" disabled={booting} onClick={onBoot}>
           {booting ? 'Booting…' : dirty ? 'Boot with these settings' : 'Reboot'}
         </button>
+        <button type="button" className="btn btn--sm btn--ghost" disabled={booting} onClick={onReset}>
+          Reset storage
+        </button>
       </div>
       <div className="lab-boot__libs" role="group" aria-label="Optional packages">
         {LAB_LIB_OPTIONS.map((option) => (
@@ -111,7 +111,8 @@ export function LabMachineSpec({
       <p className="lab-boot__note">
         The shell installs git, zsh, tree, and fastfetch. vim, Python, Podman, Node, Bun, and the
         databases stay off until checked. The disk starts at 8 GB; a different size starts an empty
-        volume. Files in /data stay on this disk.
+        volume. Files in /data stay on this disk. Reset storage deletes the browser copy of the
+        selected size. The disk figure is that browser copy.
         {draft.libs.postgres ? ' PostgreSQL: pg-start, then psql -U postgres.' : ''}
         {draft.libs.valkey ? ' Valkey: valkey-start, then valkey-cli.' : ''}
         {cpuCap === 1 ? ' This page can start one vCPU. Localhost and HTTPS can start more.' : ''}

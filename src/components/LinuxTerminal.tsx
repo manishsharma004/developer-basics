@@ -24,6 +24,7 @@ export function LinuxTerminal({
         booting={phase === 'loading'}
         onDraft={lab.setDraft}
         onBoot={lab.boot}
+        onReset={lab.resetStorage}
       />
       {hint ? <p className="panel-hint">{hint}</p> : null}
       <ShellRuntimeBanner phase={phase} backend={backend} message={message} error={error} onRetry={lab.boot} />

@@ -1,4 +1,4 @@
-import { createKernel, webCpuBlocker, type KernelHandle } from 'unkernel/web'
+import { createKernel, resetDataDisk, webCpuBlocker, type KernelHandle } from 'unkernel/web'
 import { base } from './assetBase.ts'
 import { getCrossOriginIsolated } from './crossOriginIsolation.ts'
 import { LAB_HOME, labMounts } from './labFiles.ts'
@@ -21,6 +21,23 @@ export type UnkernelLoadPhase = 'idle' | 'loading' | 'ready' | 'error' | 'unsupp
 type ProgressListener = (message: string) => void
 
 const listeners = new Set<ProgressListener>()
+
+let pendingDiskWipe = false
+let diskTurn: Promise<void> = Promise.resolve()
+
+/** The next boot deletes the browser copy of the selected disk after the current guest releases it. */
+export function requestLabDiskWipe(): void {
+  pendingDiskWipe = true
+}
+
+function afterDiskTurn(task: () => Promise<void>): Promise<void> {
+  const run = diskTurn.then(task, task)
+  diskTurn = run.then(
+    () => undefined,
+    () => undefined,
+  )
+  return run
+}
 
 function emit(message: string) {
   for (const listener of listeners) listener(message)
@@ -141,6 +158,11 @@ export async function runUnkernelTerminal(
   fit.fit()
 
   report('Booting Linux…')
+  await afterDiskTurn(async () => {
+    if (!pendingDiskWipe) return
+    pendingDiskWipe = false
+    await resetDataDisk({ name: labDiskName(config.diskGiB), backend: 'idb' })
+  })
   await assertCurrentAlpineImage()
   const cpus = bootCpuCount(config.vcpus)
   const vm: KernelHandle = await createKernel({
@@ -183,7 +205,7 @@ export async function runUnkernelTerminal(
     memoryRequestedMiB: config.memoryMiB,
     memoryFreeMiB: null,
     diskGiB: config.diskGiB,
-    diskFreeBytes: null,
+    diskBrowserBytes: null,
     isolated: getCrossOriginIsolated(),
     booted: true,
   }
@@ -207,7 +229,7 @@ export async function runUnkernelTerminal(
     try {
       const usage = await vm.exec('sh', ['-c', GUEST_USAGE_SCRIPT], { user: 'root' })
       const parsed = parseGuestUsage(usage.stdout)
-      if (parsed.memoryFreeMiB != null || parsed.diskFreeBytes != null) publish(parsed)
+      if (parsed.memoryFreeMiB != null) publish(parsed)
     } catch {
       /* the kernel is shutting down */
     }
@@ -250,13 +272,13 @@ export async function runUnkernelTerminal(
     onData.dispose()
     term.dispose()
     void shell.close()
-    void (async () => {
+    void afterDiskTurn(async () => {
       try {
         await vm.sync()
       } catch {
         /* the disk may already be closed */
       }
       await vm.stop()
-    })()
+    })
   }
 }

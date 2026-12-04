@@ -22,6 +22,7 @@ export function ShellTerminal({ fallback }: { fallback?: ReactNode }) {
         booting={phase === 'loading'}
         onDraft={lab.setDraft}
         onBoot={lab.boot}
+        onReset={lab.resetStorage}
       />
       <ShellRuntimeBanner phase={phase} backend={backend} message={message} error={error} onRetry={lab.boot} />
       <div
