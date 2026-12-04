@@ -1,5 +1,6 @@
 import { Lesson } from '../components/Lesson.tsx'
 import { Section, Callout, UnderTheHood, TryThis, Recap, Quiz, KeyTerms } from '../components/blocks.tsx'
+import { LinuxTerminal } from '../../components/LinuxTerminal.tsx'
 import { NumberConverter, TextEncoder2 } from './EncodingPlayground.tsx'
 
 export default function DataLesson() {
@@ -56,6 +57,11 @@ export default function DataLesson() {
           bytes. That's why <b>character count ≠ byte count</b> for non-ASCII text.
         </p>
         <TextEncoder2 />
+        <p className="prose">
+          Count the bytes on the guest. <code>A</code> is one byte; <code>★</code> is
+          three UTF-8 bytes, so <code>wc -c</code> reports more than two characters.
+        </p>
+        <LinuxTerminal cwd="/root" hint="printf 'A★' | wc -c" />
         <TryThis>
           Type a plain word, then add an emoji or a non-Latin character. Watch the
           byte count jump faster than the character count — those characters take

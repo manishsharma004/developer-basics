@@ -1,5 +1,6 @@
 import { Lesson } from '../components/Lesson.tsx'
 import { Section, Callout, TryThis, Recap, Quiz, KeyTerms } from '../components/blocks.tsx'
+import { LinuxTerminal } from '../../components/LinuxTerminal.tsx'
 import { FetchPlayground } from './FetchPlayground.tsx'
 
 export default function HttpClientsLesson() {
@@ -27,6 +28,14 @@ export default function HttpClientsLesson() {
 
       <Section id="playground" title="Simulate fetch">
         <FetchPlayground />
+        <p className="prose">
+          The same status line from the guest, over HTTPS. <code>curl</code> is the
+          command-line client; the playground above is the browser's <code>fetch</code>.
+        </p>
+        <LinuxTerminal
+          cwd="/root"
+          hint="curl -sI --max-time 15 https://example.com | head -n 8"
+        />
         <TryThis>
           Try 500 — watch exponential backoff retries. Try 404 — no retry. Try timeout — discuss AbortController.
         </TryThis>

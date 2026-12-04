@@ -1,5 +1,6 @@
 import { Lesson } from '../components/Lesson.tsx'
 import { Section, Callout, UnderTheHood, TryThis, Recap, Quiz, KeyTerms } from '../components/blocks.tsx'
+import { LinuxTerminal } from '../../components/LinuxTerminal.tsx'
 import { SnippetRunner, type Snippet } from '../components/SnippetRunner.tsx'
 import { LruCacheViz } from './LruCache.tsx'
 
@@ -123,6 +124,15 @@ export default function CachingLesson() {
           see how Python's <code>OrderedDict</code> makes LRU eviction straightforward.
         </p>
         <SnippetRunner snippets={SNIPPETS} />
+        <p className="prose">
+          Valkey is the same idea on the guest: a key stays until you delete it or
+          it expires. Check Valkey above the terminal and reboot, then store a page
+          and read it back.
+        </p>
+        <LinuxTerminal
+          cwd="/root"
+          hint="valkey-start; valkey-cli SET page:1 hello; valkey-cli GET page:1"
+        />
         <TryThis>
           Run <strong>Simple dict cache</strong> and count hits vs misses in the
           output. Then run <strong>LRU with OrderedDict</strong> and trace which key

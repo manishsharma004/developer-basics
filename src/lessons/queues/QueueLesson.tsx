@@ -1,5 +1,6 @@
 import { Lesson } from '../components/Lesson.tsx'
 import { Section, Callout, UnderTheHood, TryThis, Recap, Quiz, KeyTerms } from '../components/blocks.tsx'
+import { LinuxTerminal } from '../../components/LinuxTerminal.tsx'
 import { QueueSimulator } from './QueueSimulator.tsx'
 
 export default function QueueLesson() {
@@ -41,6 +42,14 @@ export default function QueueLesson() {
           drain it.
         </p>
         <QueueSimulator />
+        <p className="prose">
+          A Valkey list is a work queue. Check Valkey above the terminal and reboot, then
+          push two jobs and pop the oldest.
+        </p>
+        <LinuxTerminal
+          cwd="/root"
+          hint="valkey-start; valkey-cli LPUSH jobs a b; valkey-cli RPOP jobs"
+        />
         <TryThis>
           Start with a producer rate higher than the consumers can handle and watch
           the queue depth climb (backpressure). Then add consumers or increase their
