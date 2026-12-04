@@ -87,6 +87,27 @@ function pageUrl(path: string): string {
   return new URL(asset(path), window.location.href).href.replace(/\/$/, '')
 }
 
+/**
+ * TCP and DNS for the guest. The first server that completes a Wisp handshake
+ * is used. unkernel's own proxy accepts localhost; the others accept the
+ * GitHub Pages origin. `?wisp=wss://a/,wss://b/` replaces the list.
+ */
+const LAB_WISP_SERVERS = [
+  'wss://wisp.unkernel.dev:6680/',
+  'wss://wisp.mercurywork.shop/',
+  'wss://anura.pro/wisp/',
+]
+
+export function labWispServers(search = window.location.search): string[] {
+  const requested = new URLSearchParams(search).get('wisp')
+  if (!requested) return [...LAB_WISP_SERVERS]
+  const servers = requested
+    .split(',')
+    .map((server) => server.trim())
+    .filter((server) => /^wss?:\/\//i.test(server))
+  return servers.length > 0 ? servers : [...LAB_WISP_SERVERS]
+}
+
 function waitForLayout(container: HTMLElement): Promise<void> {
   if (container.clientWidth >= 200 && container.clientHeight >= 120) {
     return Promise.resolve()
@@ -188,7 +209,7 @@ export async function runUnkernelTerminal(
       kind: 'net',
       backend: {
         kind: 'wisp',
-        servers: 'wss://127.0.0.1:9/',
+        servers: labWispServers(),
         routes: {
           'dl-cdn.alpinelinux.org': pageUrl('alpine-mirror'),
           'lab.local': pageUrl(''),
